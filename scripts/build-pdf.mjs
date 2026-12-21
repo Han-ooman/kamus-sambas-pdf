@@ -19,7 +19,13 @@ const dbPath = path.resolve(opt("db", path.join(root, "dataset", "database.sqlit
 const manifestPath = path.resolve(opt("manifest", path.join(root, "dataset", "manifest.json")));
 const outDir = path.resolve(opt("out", path.join(root, "out")));
 const typstBin = opt("typst", process.env.TYPST_BIN || "typst");
-const contributorsBase = opt("contributors", process.env.KAMUS_CONTRIBUTORS_API || "");
+const apiBase =
+  opt("api", process.env.KAMUS_API_BASE || "") ||
+  // back-compat: flag lama --contributors memakai URL endpoint lengkap
+  opt("contributors", process.env.KAMUS_CONTRIBUTORS_API || "").replace(
+    /\/users\/contributors\/?$/,
+    "",
+  );
 
 // Huruf matematika unicode (mis. "𝘣𝘢𝘵𝘶") tidak punya glyph di font PDF -> NFKC
 // jadi huruf biasa; en dash disamakan jadi hyphen ASCII.
@@ -33,22 +39,51 @@ const cleanName = (s) =>
     .replace(/\s+/g, " ")
     .trim();
 
-// Daftar kontributor dari API publik produksi (nama tampilan saja, tanpa data akun lain).
-async function fetchContributors(base) {
-  const names = [];
+// Ambil daftar nama dari API publik produksi (nama tampilan saja, tanpa data
+// akun lain). Endpoint: /about/team, /users/verifiers, /users/contributors.
+async function fetchItems(base, path) {
+  const items = [];
   let cursor = "";
   for (let page = 0; page < 20; page++) {
-    const url = `${base}?limit=100${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`;
+    const url = `${base}${path}?limit=100${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`;
     const res = await fetch(url, {
       headers: { "user-agent": "kamus-sambas-pdf (+https://github.com/sambasku/kamus-sambas-pdf)" },
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const d = (await res.json()).data;
-    for (const it of d.items) names.push(cleanName(it.display_name) || cleanName(it.username));
-    if (!d.has_more || !d.next_cursor) return names;
+    items.push(...d.items);
+    if (!d.has_more || !d.next_cursor) return items;
     cursor = d.next_cursor;
   }
-  throw new Error("halaman kontributor lebih dari 20");
+  throw new Error(`halaman ${path} lebih dari 20`);
+}
+
+const cleanUnique = (names) => {
+  const seen = new Set();
+  const out = names.filter((n) => {
+    const k = n.toLowerCase();
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+  out.sort((a, b) => a.localeCompare(b, "id"));
+  return out;
+};
+
+async function fetchCreditSections(base) {
+  const grab = async (path, pick) => {
+    const raw = await fetchItems(base, path);
+    return raw.map(pick).filter(Boolean);
+  };
+  const [team, verifiers, contributors] = await Promise.all([
+    grab("/about/team", (it) => ({
+      name: cleanName(it.display_name) || cleanName(it.username),
+      role: cleanText(it.team_as || ""),
+    })).then((rows) => rows.filter((r) => r.name)),
+    grab("/users/verifiers", (it) => cleanName(it.display_name) || cleanName(it.username)),
+    grab("/users/contributors", (it) => cleanName(it.display_name) || cleanName(it.username)),
+  ]);
+  return { team, verifiers: cleanUnique(verifiers), contributors: cleanUnique(contributors) };
 }
 
 async function main() {
@@ -170,21 +205,12 @@ const groups = [...groupsMap].map(([letter, es]) => ({ letter, entries: es }));
 
 mkdirSync(outDir, { recursive: true });
 
-let contributors = [];
-if (contributorsBase) {
+let credits = { team: [], verifiers: [], contributors: [] };
+if (apiBase) {
   try {
-    const raw = (await fetchContributors(contributorsBase)).filter(Boolean);
-    const seen = new Set();
-    contributors = raw.filter((n) => {
-      const k = n.toLowerCase();
-      if (seen.has(k)) return false;
-      seen.add(k);
-      return true;
-    });
-    // API sudah urut abjad; jaga-jaga kalau tidak
-    contributors.sort((a, b) => a.localeCompare(b, "id"));
+    credits = await fetchCreditSections(apiBase);
   } catch (err) {
-    console.warn(`kontributor gagal diambil (${err.message}), PDF tanpa daftar nama`);
+    console.warn(`daftar kredit gagal diambil (${err.message}), PDF tanpa daftar nama`);
   }
 }
 
@@ -194,8 +220,12 @@ const payload = {
   released: (manifest.released_at || "").slice(0, 10),
   built: new Date().toISOString().slice(0, 10),
   entryCount: list.length,
-  contributorCount: contributors.length,
-  contributors,
+  teamCount: credits.team.length,
+  verifierCount: credits.verifiers.length,
+  contributorCount: credits.contributors.length,
+  team: credits.team,
+  verifiers: credits.verifiers,
+  contributors: credits.contributors,
   groups,
 };
 writeFileSync(path.join(outDir, "data.json"), JSON.stringify(payload, null, 1));

@@ -53,7 +53,7 @@ jobs:
             --db dataset/database.sqlite \
             --manifest dataset/manifest.json \
             --out out \
-            --contributors https://api.sambasku.com/api/v1/users/contributors
+            --api https://api.sambasku.com/api/v1
 
       - name: Publish GitHub release
         id: release

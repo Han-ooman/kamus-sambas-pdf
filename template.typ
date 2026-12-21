@@ -117,31 +117,50 @@
   #for e in g.entries [#entry(e)]
 ]
 
-// ---------- Halaman kontributor ----------
+// ---------- Halaman kredit & kontributor ----------
 #pagebreak()
-#if data.contributorCount > 0 [
+#if data.contributorCount + data.verifierCount + data.teamCount > 0 [
   #columns(1)[
-    #v(2.5fr)
+    #v(1.6fr)
     #align(center)[
       #image("assets/logo-horizontal-light.png", width: 6.5cm)
       #v(0.8em)
       #text(size: 16pt, weight: "bold", fill: navy)[Kontributor]
       #v(0.5em)
       #text(size: 9.5pt, fill: muted)[
-        Disusun bersama #data.contributorCount kontributor komunitas SambasKu
+        Disusun bersama #data.contributorCount kontributor, #data.verifierCount verifikator, dan #data.teamCount tim inti komunitas SambasKu
       ]
     ]
     #v(1.2em)
-    #block(width: 100%, breakable: true)[
+
+    #let section-title(t) = block(above: 0.9em, below: 0.35em)[
+      #text(size: 10.5pt, weight: "bold", fill: navy)[#t]
+    ]
+    #let num-rows(rows, ncols, fmt) = block(width: 100%, breakable: true)[
       #set text(size: 8pt)
       #set par(justify: false)
-      #columns(4)[
-        #for n in data.contributors [
-          #block(above: 0.3em, below: 0.3em)[#n]
+      #columns(ncols)[
+        #for (i, n) in rows.enumerate() [
+          #block(above: 0.28em, below: 0.28em)[
+            #text(fill: muted)[#(i + 1).]#h(0.35em)#fmt(n)
+          ]
         ]
       ]
     ]
-    #v(2fr)
+
+    #if data.teamCount > 0 [
+      #section-title[Tim SambasKu]
+      #num-rows(data.team, 2, (n) => [#n.name#h(0.5em)#text(size: 0.88em, fill: muted)[#n.role]])
+    ]
+    #if data.verifierCount > 0 [
+      #section-title[Verifikator]
+      #num-rows(data.verifiers, 3, (n) => [#n])
+    ]
+    #if data.contributorCount > 0 [
+      #section-title[Kontributor]
+      #num-rows(data.contributors, 4, (n) => [#n])
+    ]
+    #v(1.5fr)
   ]
 ]
 

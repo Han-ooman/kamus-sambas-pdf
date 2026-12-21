@@ -16,9 +16,11 @@ dataset terbuka [sambasku/database](https://github.com/sambasku/database).
 - Per entri: lemma, ucap baca IPA (jika ada), varian kata, label pemakaian
   (kasar, informal, halus, dll), kelas kata, padanan Indonesia, definisi,
   dan contoh kalimat (jika ada)
-- Halaman kontributor: nama diambil dari API publik produksi
-  `api.sambasku.com/api/v1/users/contributors` saat build; emoji di nama
-  dibuang biar render bersih (kalau fetch gagal, PDF tetap jadi tanpa daftar)
+- Halaman kredit: tiga seksi bernomor - tim inti (API `/about/team`, dengan
+  peran), verifikator (`/users/verifiers`), kontributor
+  (`/users/contributors`), semua dari API publik produksi `api.sambasku.com`
+  saat build; emoji di nama dibuang biar render bersih (kalau fetch gagal,
+  PDF tetap jadi tanpa daftar)
 
 ## Cara kerja
 
