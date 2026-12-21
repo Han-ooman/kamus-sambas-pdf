@@ -1,0 +1,66 @@
+name: Generate & Release Kamus PDF
+
+# Kamus Bahasa Sambas PDF, dijalan mingguan:
+# - Senin 00:00 WIB (Minggu 17:00 UTC) + manual workflow_dispatch
+# - Ambil latest release repo sambasku/database (channel production)
+# - Build PDF via Typst, rilis di repo ini dengan tag = versi dataset (v8, v9, ...)
+# - Dataset belum berubah (tag sudah ada) = skip, tidak buat rilis duplikat
+
+on:
+  schedule:
+    - cron: "0 17 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kamus-pdf
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Install Typst
+        run: |
+          curl -sL -o typst.tar.xz https://github.com/typst/typst/releases/latest/download/typst-x86_64-unknown-linux-musl.tar.xz
+          tar -xf typst.tar.xz
+          sudo mv typst-x86_64-unknown-linux-musl/typst /usr/local/bin/typst
+          typst --version
+
+      - name: Download dataset (latest release sambasku/database)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p dataset
+          gh release download --repo sambasku/database --dir dataset \
+            --pattern database.sqlite.gz --pattern manifest.json --pattern SHA256SUMS
+          (cd dataset && sha256sum -c SHA256SUMS)
+          gunzip -f dataset/database.sqlite.gz
+
+      - name: Build PDF
+        run: node scripts/build-pdf.mjs --db dataset/database.sqlite --manifest dataset/manifest.json --out out
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(jq -r .release_version dataset/manifest.json)
+          RELEASED=$(jq -r .released_at dataset/manifest.json | cut -c1-10)
+          ENTRIES=$(jq -r .entryCount out/data.json)
+          TAG="v${VERSION}"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Rilis $TAG sudah ada, dataset belum berubah. Tidak buat rilis baru."
+            exit 0
+          fi
+          gh release create "$TAG" "out/Kamus-Bahasa-Sambas-${TAG}.pdf" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Kamus Bahasa Sambas ${TAG}" \
+            --notes "Edisi dataset ${TAG} (rilis data ${RELEASED}). ${ENTRIES} entri kata, peribahasa, ungkapan, dan idiom Bahasa Sambas dengan padanan Indonesia. Sumber data: https://github.com/sambasku/database/releases/tag/${TAG}"

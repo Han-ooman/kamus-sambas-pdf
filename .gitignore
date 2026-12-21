@@ -1,0 +1,4 @@
+dataset/
+out/
+node_modules/
+*.log

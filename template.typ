@@ -1,0 +1,112 @@
+// Kamus Bahasa Sambas - template PDF. Data dibaca dari out/data.json (lihat scripts/build-pdf.mjs).
+#let data = json("out/data.json")
+
+#set document(
+  title: "Kamus Bahasa Sambas",
+  author: "SambasKu",
+  description: "Kamus dwibahasa Sambas - Indonesia, dihasilkan otomatis dari dataset SambasKu",
+)
+
+#set text(font: "New Computer Modern", size: 9pt, lang: "id", region: "ID", hyphenate: true)
+#set par(justify: true, leading: 0.62em)
+
+#let navy = rgb("#14356b")
+#let muted = rgb("#4a5a6e")
+#let hairline = rgb("#c8d2de")
+#let state-letter = state("kamus-letter", "")
+
+// ---------- Sampul ----------
+#page(margin: (x: 2.2cm, y: 2.5cm), fill: navy, numbering: none)[
+  #v(5fr)
+  #text(size: 11pt, fill: rgb("#b9d2f2"), tracking: 0.18em)[KAMUS DWIBAHASA]
+  #v(0.4em)
+  #text(size: 44pt, weight: "bold", fill: white)[Kamus#linebreak()Bahasa Sambas]
+  #v(0.6em)
+  #text(size: 13pt, fill: rgb("#dce8f7"))[Sambas - Indonesia]
+  #v(4fr)
+  #text(size: 10.5pt, fill: rgb("#dce8f7"))[
+    Dataset v#data.version (#data.released) #h(1fr) #data.entryCount entri
+  ]
+  #v(0.6em)
+  #line(length: 100%, stroke: 0.5pt + rgb("#5a7cb5"))
+  #v(0.5em)
+  #text(size: 9pt, fill: rgb("#9fb6d8"))[
+    Dihasilkan otomatis dari dataset terbuka sambasku.com, dibuat #data.built
+  ]
+]
+
+// ---------- Isi kamus ----------
+#pagebreak()
+
+#set page(
+  paper: "a4",
+  columns: 2,
+  margin: (top: 2cm, bottom: 1.8cm, x: 1.4cm),
+  numbering: "1",
+  header: context {
+    let l = state-letter.get()
+    if l != "" [
+      #set text(size: 8pt, fill: muted)
+      #grid(columns: (1fr, auto), [Kamus Bahasa Sambas], [#l])
+      #v(-0.55em)
+      #line(length: 100%, stroke: 0.35pt + hairline)
+    ]
+  },
+)
+
+#counter(page).update(1)
+
+#let sense-line(i, multi, s) = par[
+  #if multi [#(i + 1). #h(0.45em)]
+  #if s.cls != "" [#text(style: "italic", fill: muted)[(#s.cls)]#h(0.4em)]
+  #if s.trans.len() > 0 [#text(weight: "bold")[#s.trans.join("; ")]]
+  #if s.def != "" [
+    #if s.trans.len() > 0 [#h(0.4em):#h(0.4em)]
+    #s.def
+  ]
+]
+
+#let entry(e) = block(above: 0.85em, below: 0.85em, breakable: true)[
+  #set par(justify: true, hanging-indent: 1.2em, leading: 0.62em, spacing: 0.62em)
+  #text(size: 1.06em, weight: "bold")[#e.lemma]
+  #if e.ipa.len() > 0 [#h(0.4em)#text(style: "italic", fill: muted)[#e.ipa.map(i => "/" + i + "/").join(" ")]]
+  #if e.type != "" [#h(0.4em)#text(style: "italic", fill: muted)[(#e.type)]]
+  #if e.usage.len() > 0 [#h(0.4em)#text(style: "italic", fill: muted)[(#e.usage.join(", "))]]
+  #if e.variants.len() > 0 [#h(0.4em)#text(fill: muted)[var.: #e.variants.join(", ")]]
+  #linebreak()
+  #for (i, s) in e.senses.enumerate() [#sense-line(i, e.senses.len() > 1, s)]
+  #for ex in e.examples [
+    #par[
+      #text(style: "italic", fill: muted)[contoh:]#h(0.4em)#ex.at(0)
+      #if ex.at(1) != "" [#h(0.4em)#text(fill: muted)[\= #ex.at(1)]]
+    ]
+  ]
+]
+
+#let letter-heading(l) = block(above: 1.1em, below: 0.85em, width: 100%, breakable: false)[
+  #align(center)[#text(size: 14.5pt, weight: "bold", fill: navy)[#l]]
+]
+
+#for g in data.groups [
+  #state-letter.update(g.letter)
+  #letter-heading(g.letter)
+  #for e in g.entries [#entry(e)]
+]
+
+// ---------- Kolofon ----------
+#state-letter.update("")
+#pagebreak()
+#columns(1)[
+  #v(4fr)
+  #align(center)[
+    #text(size: 12pt, weight: "bold", fill: navy)[Kamus Bahasa Sambas]
+    #v(0.6em)
+    #text(size: 9pt, fill: muted)[
+      Dataset v#data.version, data dirilis #data.released, PDF dibuat #data.built. #linebreak()
+      #data.entryCount entri: kata, peribahasa, ungkapan, dan idiom Bahasa Sambas dengan padanan Indonesia. #linebreak()
+      Sumber data: github.com/sambasku/database #linebreak()
+      PDF: github.com/sambasku/kamus-sambas-pdf
+    ]
+  ]
+  #v(2fr)
+]
