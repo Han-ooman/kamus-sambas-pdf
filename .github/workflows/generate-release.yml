@@ -72,7 +72,7 @@ jobs:
           gh release create "$TAG" "out/Kamus-Bahasa-Sambas-${TAG}.pdf" \
             --repo "$GITHUB_REPOSITORY" \
             --title "Kamus Bahasa Sambas ${TAG}" \
-            --notes "Edisi dataset ${TAG} (rilis data ${RELEASED}). ${ENTRIES} entri kata, peribahasa, ungkapan, dan idiom Bahasa Sambas dengan padanan Indonesia. Sumber data: https://github.com/sambasku/database/releases/tag/${TAG}"
+            --notes "Edisi dataset ${TAG} (rilis data ${RELEASED}). ${ENTRIES} entri kata, peribahasa, dan idiom Bahasa Sambas dengan padanan Indonesia. Sumber data: https://github.com/sambasku/database/releases/tag/${TAG}"
           echo "released=yes" >> "$GITHUB_OUTPUT"
 
       # URL stabil buat search engine: PDF terbaru + landing page di GitHub Pages

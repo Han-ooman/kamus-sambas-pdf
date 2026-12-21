@@ -65,7 +65,8 @@ const group = (rows, key, pick) => {
   return m;
 };
 
-// Senses: words (published) x meanings (published) x word_classes
+// Senses: words (published) x meanings (published) x word_classes.
+// Ungkapan dikecualikan dari kamus (permintaan Tuan); idiom & peribahasa tetap.
 const senseRows = all(`
   SELECT w.id, w.lemma, w.word_type, w.usage_labels,
          m.id AS meaning_id, m.order_index, m.definition,
@@ -73,7 +74,7 @@ const senseRows = all(`
   FROM words w
   JOIN meanings m ON m.word_id = w.id AND m.status = 'published'
   LEFT JOIN word_classes wc ON wc.id = m.word_class_id
-  WHERE w.status = 'published'
+  WHERE w.status = 'published' AND w.word_type != 'ungkapan'
   ORDER BY m.order_index`);
 
 const transByMeaning = group(

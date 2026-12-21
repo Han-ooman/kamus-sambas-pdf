@@ -12,7 +12,7 @@ dataset terbuka [sambasku/database](https://github.com/sambasku/database).
 
 ## Isi kamus
 
-- Kata, peribahasa, ungkapan, idiom (status published), urut abjad per huruf
+- Kata, peribahasa, dan idiom (status published; `ungkapan` sengaja dikecualikan), urut abjad per huruf
 - Per entri: lemma, ucap baca IPA (jika ada), varian kata, label pemakaian
   (kasar, informal, halus, dll), kelas kata, padanan Indonesia, definisi,
   dan contoh kalimat (jika ada)

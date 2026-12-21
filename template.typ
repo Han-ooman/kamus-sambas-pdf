@@ -4,7 +4,7 @@
 #set document(
   title: "Kamus Bahasa Sambas",
   author: "SambasKu",
-  description: "Kamus dwibahasa Sambas - Indonesia: kata, peribahasa, ungkapan, dan idiom Bahasa Sambas dengan padanan Bahasa Indonesia. Dihasilkan dari dataset terbuka SambasKu.",
+  description: "Kamus dwibahasa Sambas - Indonesia: kata, peribahasa, dan idiom Bahasa Sambas dengan padanan Bahasa Indonesia. Dihasilkan dari dataset terbuka SambasKu.",
   keywords: (
     "kamus bahasa sambas",
     "bahasa sambas",
@@ -55,7 +55,6 @@
   paper: "a4",
   columns: 2,
   margin: (top: 2cm, bottom: 1.8cm, x: 1.4cm),
-  numbering: "1",
   header: context {
     let l = state-letter.get()
     if l != "" [
@@ -65,16 +64,27 @@
       #line(length: 100%, stroke: 0.35pt + hairline)
     ]
   },
+  footer: context [
+    #set text(size: 7.5pt, fill: muted)
+    #grid(
+      columns: (1fr, auto),
+      align: (left, right),
+      [SambasKu - sambasku.com],
+      [#counter(page).display()],
+    )
+  ],
 )
 
 #counter(page).update(1)
 
-#let sense-line(i, multi, s) = par[
-  #if multi [#text(weight: "bold", fill: navy)[#(i + 1).]#h(0.45em)]
-  #if s.cls != "" [#text(style: "italic", fill: muted, size: 0.86em)[(#s.cls)]#h(0.4em)]
-  #if s.trans.len() > 0 [#text(weight: "bold", fill: ink)[#s.trans.join("; ")]]
-  #if s.def != "" [
-    #if s.trans.len() > 0 [#h(0.35em)#text(fill: muted)[:]#h(0.35em)] #text(fill: muted, size: 0.93em)[#s.def]
+#let sense-line(i, multi, s) = pad(left: 1.2em)[
+  #par(hanging-indent: 1.7em)[
+    #if multi [#text(weight: "bold", fill: navy)[#(i + 1).]#h(0.45em)]
+    #if s.cls != "" [#text(style: "italic", fill: muted, size: 0.86em)[(#s.cls)]#h(0.4em)]
+    #if s.trans.len() > 0 [#text(weight: "bold", fill: ink)[#s.trans.join("; ")]]
+    #if s.def != "" [
+      #if s.trans.len() > 0 [#h(0.35em)#text(fill: muted)[:]#h(0.35em)] #text(fill: muted, size: 0.93em)[#s.def]
+    ]
   ]
 ]
 
@@ -88,9 +98,11 @@
   #linebreak()
   #for (i, s) in e.senses.enumerate() [#sense-line(i, e.senses.len() > 1, s)]
   #for ex in e.examples [
-    #par[
-      #text(style: "italic", fill: muted)[contoh:]#h(0.4em)#ex.at(0)
-      #if ex.at(1) != "" [#h(0.4em)#text(fill: muted)[\= #ex.at(1)]]
+    #pad(left: 1.2em)[
+      #par[
+        #text(style: "italic", fill: muted)[contoh:]#h(0.4em)#ex.at(0)
+        #if ex.at(1) != "" [#h(0.4em)#text(fill: muted)[\= #ex.at(1)]]
+      ]
     ]
   ]
 ]
@@ -111,9 +123,7 @@
   #columns(1)[
     #v(2.5fr)
     #align(center)[
-      #block(fill: navy, inset: 1em, radius: 0.6em, stroke: none)[
-        #image("assets/logo-horizontal.png", width: 6.5cm)
-      ]
+      #image("assets/logo-horizontal-light.png", width: 6.5cm)
       #v(0.8em)
       #text(size: 16pt, weight: "bold", fill: navy)[Kontributor]
       #v(0.5em)
@@ -141,11 +151,13 @@
 #columns(1)[
   #v(4fr)
   #align(center)[
+    #image("assets/logo-horizontal-light.png", width: 5cm)
+    #v(0.9em)
     #text(size: 12pt, weight: "bold", fill: navy)[Kamus Bahasa Sambas]
     #v(0.6em)
     #text(size: 9pt, fill: muted)[
       Dataset v#data.version, data dirilis #data.released, PDF dibuat #data.built. #linebreak()
-      #data.entryCount entri: kata, peribahasa, ungkapan, dan idiom Bahasa Sambas dengan padanan Indonesia. #linebreak()
+      #data.entryCount entri: kata, peribahasa, dan idiom Bahasa Sambas dengan padanan Indonesia. #linebreak()
       #linebreak()
       Data kamus (c) SambasKu, dilisensikan CC BY-SA 4.0. #linebreak()
       creativecommons.org/licenses/by-sa/4.0 #linebreak()
