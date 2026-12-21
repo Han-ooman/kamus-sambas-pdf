@@ -4,11 +4,21 @@
 #set document(
   title: "Kamus Bahasa Sambas",
   author: "SambasKu",
-  description: "Kamus dwibahasa Sambas - Indonesia, dihasilkan otomatis dari dataset SambasKu",
+  description: "Kamus dwibahasa Sambas - Indonesia: kata, peribahasa, ungkapan, dan idiom Bahasa Sambas dengan padanan Bahasa Indonesia. Dihasilkan dari dataset terbuka SambasKu.",
+  keywords: (
+    "kamus bahasa sambas",
+    "bahasa sambas",
+    "kamus sambas",
+    "kamus bahasa daerah",
+    "kamus dwibahasa",
+    "kosakata sambas",
+    "peribahasa sambas",
+    "SambasKu",
+  ),
 )
 
-#set text(font: "New Computer Modern", size: 9pt, lang: "id", region: "ID", hyphenate: true)
-#set par(justify: true, leading: 0.62em)
+#set text(font: "Libertinus Serif", size: 9pt, lang: "id", region: "ID", hyphenate: true)
+#set par(justify: false, leading: 0.62em)
 
 #let navy = rgb("#14356b")
 #let muted = rgb("#4a5a6e")
@@ -18,7 +28,7 @@
 // ---------- Sampul ----------
 #page(margin: (x: 2.2cm, y: 2.5cm), fill: navy, numbering: none)[
   #v(5fr)
-  #align(center)[#image("assets/logo.png", width: 3.6cm)]
+  #align(center)[#image("assets/logo-horizontal.png", width: 8cm)]
   #v(1em)
   #text(size: 11pt, fill: rgb("#b9d2f2"), tracking: 0.18em)[KAMUS DWIBAHASA]
   #v(0.4em)
@@ -69,7 +79,7 @@
 ]
 
 #let entry(e) = block(above: 0.85em, below: 0.85em, breakable: true)[
-  #set par(justify: true, hanging-indent: 1.2em, leading: 0.62em, spacing: 0.62em)
+  #set par(justify: false, hanging-indent: 1.2em, leading: 0.62em, spacing: 0.62em)
   #text(size: 1.06em, weight: "bold")[#e.lemma]
   #if e.ipa.len() > 0 [#h(0.4em)#text(style: "italic", fill: muted)[#e.ipa.map(i => "/" + i + "/").join(" ")]]
   #if e.type != "" [#h(0.4em)#text(style: "italic", fill: muted)[(#e.type)]]
@@ -101,12 +111,14 @@
   #columns(1)[
     #v(2.5fr)
     #align(center)[
-      #image("assets/logo.png", width: 2.2cm)
+      #block(fill: navy, inset: 1em, radius: 0.6em, stroke: none)[
+        #image("assets/logo-horizontal.png", width: 6.5cm)
+      ]
       #v(0.8em)
       #text(size: 16pt, weight: "bold", fill: navy)[Kontributor]
       #v(0.5em)
       #text(size: 9.5pt, fill: muted)[
-        Kamus ini disusun bersama #data.contributorCount kontributor komunitas SambasKu
+        Disusun bersama #data.contributorCount kontributor komunitas SambasKu
       ]
     ]
     #v(1.2em)

@@ -1,38 +1,52 @@
-# kamus-sambas-pdf
+# Kamus Bahasa Sambas - Kamus Dwibahasa Sambas Indonesia (PDF)
 
-Kamus Bahasa Sambas (Sambas - Indonesia) bentuk PDF, digenerate otomatis dari
-latest release dataset [sambasku/database](https://github.com/sambasku/database).
+Kamus Bahasa Sambas bentuk PDF: kata, peribahasa, ungkapan, dan idiom Bahasa
+Sambas (Kalimantan Barat) dengan padanan Bahasa Indonesia. Gratis, teksnya
+bisa dicari (bukan hasil scan), dan diupdate otomatis setiap minggu dari
+dataset terbuka [sambasku/database](https://github.com/sambasku/database).
+
+- PDF versi terbaru (URL stabil): <https://sambasku.github.io/kamus-sambas-pdf/Kamus-Bahasa-Sambas.pdf>
+- Landing page: <https://sambasku.github.io/kamus-sambas-pdf/>
+- Arsip per versi dataset: [releases](https://github.com/sambasku/kamus-sambas-pdf/releases)
+- Ribuan entri, ratusan kontributor komunitas, CC BY-SA 4.0
+
+## Isi kamus
+
+- Kata, peribahasa, ungkapan, idiom (status published), urut abjad per huruf
+- Per entri: lemma, ucap baca IPA (jika ada), varian kata, label pemakaian
+  (kasar, informal, halus, dll), kelas kata, padanan Indonesia, definisi,
+  dan contoh kalimat (jika ada)
+- Halaman kontributor: nama diambil dari API publik produksi
+  `api.sambasku.com/api/v1/users/contributors` saat build; emoji di nama
+  dibuang biar render bersih (kalau fetch gagal, PDF tetap jadi tanpa daftar)
 
 ## Cara kerja
 
-- GitHub Action jalan mingguan (Senin 00:00 WIB) + manual (`workflow_dispatch`)
+- GitHub Action mingguan (Senin 00:00 WIB) + manual (`workflow_dispatch`)
 - Ambil latest release dataset, verifikasi SHA256, build PDF via Typst
-- Rilis PDF di repo ini dengan tag = versi dataset (`v8`, `v9`, ...)
-- Dataset belum berubah (tag sudah ada) = skip, tidak buat rilis duplikat
+  (font Libertinus Serif), rilis di repo ini dengan tag = versi dataset
+  (`v8`, `v9`, ...). Dataset belum berubah (tag sudah ada) = skip,
+  tidak buat rilis duplikat
+- Saat rilis baru: PDF terbaru juga dideploy ke GitHub Pages (URL stabil
+  di atas) biar bisa diindex mesin pencari; metadata PDF (title, description,
+  keywords) diisi target pencarian "kamus bahasa sambas"
 
 ## Struktur
 
 | File | Fungsi |
 |------|--------|
 | `scripts/build-pdf.mjs` | Baca `database.sqlite` (`node:sqlite`), susun entri, tulis `out/data.json`, panggil Typst |
-| `template.typ` | Layout PDF: sampul, isi 2 kolom, header per huruf, kolofon |
-| `.github/workflows/generate-release.yml` | Download dataset, build, rilis mingguan |
-
-## Isi kamus
-
-- Kata, peribahasa, ungkapan, idiom (status published), urut abjad per huruf
-- Per entri: lemma, IPA (jika ada), varian, label pemakaian (kasar, informal, dll),
-  kelas kata, padanan Indonesia, definisi, contoh kalimat (jika ada)
-- Kata published tanpa makna terbit (16 dari 2735 di v8) tidak ikut dimuat
+| `template.typ` | Layout PDF: sampul, isi 2 kolom, header per huruf, kontributor, kolofon, metadata SEO |
+| `site/index.html` | Landing page GitHub Pages (SEO + link PDF stabil) |
+| `assets/logo-horizontal.png` | Logo SambasKu versi horizontal untuk latar gelap |
+| `.github/workflows/generate-release.yml` | Download dataset, build, rilis mingguan, deploy Pages |
 
 ## Kredit & lisensi
 
-- Halaman kontributor: nama diambil dari API publik produksi
-  `api.sambasku.com/api/v1/users/contributors` saat build (kalau gagal, PDF tetap
-  jadi tanpa daftar nama)
 - Data kamus dilisensikan CC BY-SA 4.0 (repo `sambasku/database`);
   PDF = karya turunan, berbagi lisensi yang sama
-- Logo: `assets/logo.png`
+- Logo: sumber `assets/logo/logo_horizontal_alpha_dark.png` (superroot),
+  diresample 1024px lebar
 
 ## Build lokal
 
@@ -44,7 +58,13 @@ gunzip dataset/database.sqlite.gz
 
 # typst di PATH, atau arahkan TYPST_BIN
 npm run build
+# dengan halaman kontributor:
+node scripts/build-pdf.mjs --contributors https://api.sambasku.com/api/v1/users/contributors
 ```
 
 Butuh Node >= 24 (`node:sqlite`) dan binary [Typst](https://github.com/typst/typst/releases).
 Hasil: `out/Kamus-Bahasa-Sambas-v{N}.pdf`.
+
+Kata kunci: kamus bahasa sambas, bahasa sambas, kamus sambas, kosakata
+sambas, dialek sambas, kamus bahasa daerah kalimantan barat, kamus dwibahasa,
+peribahasa sambas, unduh kamus pdf.

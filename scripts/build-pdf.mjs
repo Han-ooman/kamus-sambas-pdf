@@ -21,6 +21,14 @@ const outDir = path.resolve(opt("out", path.join(root, "out")));
 const typstBin = opt("typst", process.env.TYPST_BIN || "typst");
 const contributorsBase = opt("contributors", process.env.KAMUS_CONTRIBUTORS_API || "");
 
+// Nama kontributor dibersihkan: buang emoji (font PDF tidak punya glyph emoji)
+// + variation selector/zero-width joiner, rapikan spasi.
+const cleanName = (s) =>
+  (s || "")
+    .replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
 // Daftar kontributor dari API publik produksi (nama tampilan saja, tanpa data akun lain).
 async function fetchContributors(base) {
   const names = [];
@@ -32,7 +40,7 @@ async function fetchContributors(base) {
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const d = (await res.json()).data;
-    for (const it of d.items) names.push((it.display_name || it.username || "").trim());
+    for (const it of d.items) names.push(cleanName(it.display_name) || cleanName(it.username));
     if (!d.has_more || !d.next_cursor) return names;
     cursor = d.next_cursor;
   }
