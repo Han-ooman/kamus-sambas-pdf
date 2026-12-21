@@ -70,20 +70,27 @@ const cleanUnique = (names) => {
   return out;
 };
 
+// Daftar kontributor per user sengaja dikosongkan dulu (keputusan Tuan):
+// endpoint /users/contributors cuma role-based (semua user ber-role
+// kontributor di platform), bukan atribusi penyusun kamus ini, dan masih
+// berisi akun sistem/test. Sampai atribusi per-entri tersedia di dataset,
+// seksi Kontributor diisi satu baris kolektif. Aktifkan lagi dengan
+// mengembalikan fetch /users/contributors di bawah.
+const CONTRIBUTOR_PLACEHOLDER = ["Warga Sambas"];
+
 async function fetchCreditSections(base) {
   const grab = async (path, pick) => {
     const raw = await fetchItems(base, path);
     return raw.map(pick).filter(Boolean);
   };
-  const [team, verifiers, contributors] = await Promise.all([
+  const [team, verifiers] = await Promise.all([
     grab("/about/team", (it) => ({
       name: cleanName(it.display_name) || cleanName(it.username),
       role: cleanText(it.team_as || ""),
     })).then((rows) => rows.filter((r) => r.name)),
     grab("/users/verifiers", (it) => cleanName(it.display_name) || cleanName(it.username)),
-    grab("/users/contributors", (it) => cleanName(it.display_name) || cleanName(it.username)),
   ]);
-  return { team, verifiers: cleanUnique(verifiers), contributors: cleanUnique(contributors) };
+  return { team, verifiers: cleanUnique(verifiers), contributors: CONTRIBUTOR_PLACEHOLDER };
 }
 
 async function main() {

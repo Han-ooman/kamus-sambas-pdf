@@ -17,10 +17,12 @@ dataset terbuka [sambasku/database](https://github.com/sambasku/database).
   (kasar, informal, halus, dll), kelas kata, padanan Indonesia, definisi,
   dan contoh kalimat (jika ada)
 - Halaman kredit: tiga seksi bernomor - tim inti (API `/about/team`, dengan
-  peran), verifikator (`/users/verifiers`), kontributor
-  (`/users/contributors`), semua dari API publik produksi `api.sambasku.com`
-  saat build; emoji di nama dibuang biar render bersih (kalau fetch gagal,
-  PDF tetap jadi tanpa daftar)
+  peran), verifikator (`/users/verifiers`), dan satu baris kolektif
+  "Warga Sambas" di seksi Kontributor. Daftar user per nama sengaja
+  dikosongkan dulu: endpoint `/users/contributors` role-based (bukan atribusi
+  penyusun kamus) dan masih berisi akun sistem/test; menunggu atribusi
+  per-entri tersedia di dataset. Kalau fetch API gagal, PDF tetap jadi
+  (seksi kosong dilewati)
 
 ## Cara kerja
 
