@@ -5,8 +5,8 @@ Sambas (Kalimantan Barat) dengan padanan Bahasa Indonesia. Gratis, teksnya
 bisa dicari (bukan hasil scan), dan diupdate otomatis setiap minggu dari
 dataset terbuka [sambasku/database](https://github.com/sambasku/database).
 
-- PDF versi terbaru (URL stabil): <https://sambasku.github.io/kamus-sambas-pdf/Kamus-Bahasa-Sambas.pdf>
-- Landing page: <https://sambasku.github.io/kamus-sambas-pdf/>
+- PDF versi terbaru (URL stabil): <https://kamus.sambasku.com/Kamus-Bahasa-Sambas.pdf>
+- Landing page: <https://kamus.sambasku.com/>
 - Arsip per versi dataset: [releases](https://github.com/sambasku/kamus-sambas-pdf/releases)
 - Ribuan entri, ratusan kontributor komunitas, CC BY-SA 4.0
 
@@ -27,9 +27,13 @@ dataset terbuka [sambasku/database](https://github.com/sambasku/database).
   (font Libertinus Serif), rilis di repo ini dengan tag = versi dataset
   (`v8`, `v9`, ...). Dataset belum berubah (tag sudah ada) = skip,
   tidak buat rilis duplikat
-- Saat rilis baru: PDF terbaru juga dideploy ke GitHub Pages (URL stabil
-  di atas) biar bisa diindex mesin pencari; metadata PDF (title, description,
-  keywords) diisi target pencarian "kamus bahasa sambas"
+- Saat rilis baru: PDF terbaru juga dideploy ke GitHub Pages dengan custom domain
+  `kamus.sambasku.com` (URL stabil, bisa diindex mesin pencari); metadata PDF
+  (title, description, keywords) diisi target pencarian "kamus bahasa sambas"
+- Prasyarat domain (sekali saja): DNS Cloudflare record CNAME `kamus` ->
+  `sambasku.github.io` dengan status "DNS only" (jangan proxy/orange cloud,
+  supaya sertifikat HTTPS GitHub bisa terbit), lalu aktifkan "Enforce HTTPS"
+  di Settings > Pages setelah deploy pertama
 
 ## Struktur
 

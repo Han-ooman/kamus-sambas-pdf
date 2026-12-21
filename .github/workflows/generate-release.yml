@@ -84,6 +84,7 @@ jobs:
           mkdir -p public
           cp site/index.html public/
           cp "out/Kamus-Bahasa-Sambas-v${VERSION}.pdf" public/Kamus-Bahasa-Sambas.pdf
+          echo "kamus.sambasku.com" > public/CNAME
 
       - name: Setup Pages
         if: steps.release.outputs.released == 'yes'
