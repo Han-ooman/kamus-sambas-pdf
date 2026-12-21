@@ -21,6 +21,10 @@ const outDir = path.resolve(opt("out", path.join(root, "out")));
 const typstBin = opt("typst", process.env.TYPST_BIN || "typst");
 const contributorsBase = opt("contributors", process.env.KAMUS_CONTRIBUTORS_API || "");
 
+// Huruf matematika unicode (mis. "𝘣𝘢𝘵𝘶") tidak punya glyph di font PDF -> NFKC
+// jadi huruf biasa; en dash disamakan jadi hyphen ASCII.
+const cleanText = (s) => (s || "").normalize("NFKC").replace(/\u2013/g, "-").trim();
+
 // Nama kontributor dibersihkan: buang emoji (font PDF tidak punya glyph emoji)
 // + variation selector/zero-width joiner, rapikan spasi.
 const cleanName = (s) =>
@@ -75,22 +79,22 @@ const senseRows = all(`
 const transByMeaning = group(
   all("SELECT meaning_id, translation_text FROM meaning_translations WHERE language_id = ?", langId),
   "meaning_id",
-  (r) => r.translation_text.trim(),
+  (r) => cleanText(r.translation_text),
 );
 const ipaByWord = group(
   all("SELECT word_id, value FROM pronunciations WHERE status = 'published' AND notation = 'ipa'"),
   "word_id",
-  (r) => r.value.trim(),
+  (r) => cleanText(r.value),
 );
 const examplesByMeaning = group(
   all("SELECT meaning_id, source_sentence, target_sentence FROM examples WHERE status = 'published'"),
   "meaning_id",
-  (r) => [r.source_sentence.trim(), (r.target_sentence || "").trim()],
+  (r) => [cleanText(r.source_sentence), cleanText(r.target_sentence || "")],
 );
 const variantsByWord = group(
   all("SELECT word_id, form FROM word_variants ORDER BY form"),
   "word_id",
-  (r) => r.form.trim(),
+  (r) => cleanText(r.form),
 );
 
 // Definisi yang isinya cuma label kelas kata ("kata sifat (ks)") = noise, buang.
@@ -102,7 +106,7 @@ const entries = new Map();
 for (const r of senseRows) {
   let e = entries.get(r.id);
   if (!e) {
-    const lemma = r.lemma.trim();
+    const lemma = cleanText(r.lemma);
     let usage = [];
     try {
       usage = JSON.parse(r.usage_labels || "[]");
@@ -111,7 +115,7 @@ for (const r of senseRows) {
     }
     e = {
       lemma,
-      type: r.word_type === "word" ? "" : r.word_type,
+      type: r.word_type === "word" ? "" : cleanText(r.word_type),
       usage,
       ipa: [...new Set(ipaByWord.get(r.id) ?? [])],
       variants: [...new Set(variantsByWord.get(r.id) ?? [])].filter(
@@ -123,7 +127,7 @@ for (const r of senseRows) {
     entries.set(r.id, e);
   }
 
-  let def = (r.definition || "").trim();
+  let def = cleanText(r.definition);
   const translations = transByMeaning.get(r.meaning_id) ?? [];
   if (def === "-" || def === "") def = "";
   if (def && classNoise.test(def)) def = "";

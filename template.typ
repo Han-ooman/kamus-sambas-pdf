@@ -22,14 +22,15 @@
 
 #let navy = rgb("#14356b")
 #let muted = rgb("#4a5a6e")
+#let ink = rgb("#141c26")
 #let hairline = rgb("#c8d2de")
 #let state-letter = state("kamus-letter", "")
 
 // ---------- Sampul ----------
 #page(margin: (x: 2.2cm, y: 2.5cm), fill: navy, numbering: none)[
-  #v(5fr)
+  #v(0.5fr)
   #align(center)[#image("assets/logo-horizontal.png", width: 8cm)]
-  #v(1em)
+  #v(3.5fr)
   #text(size: 11pt, fill: rgb("#b9d2f2"), tracking: 0.18em)[KAMUS DWIBAHASA]
   #v(0.4em)
   #text(size: 44pt, weight: "bold", fill: white)[Kamus#linebreak()Bahasa Sambas]
@@ -69,22 +70,21 @@
 #counter(page).update(1)
 
 #let sense-line(i, multi, s) = par[
-  #if multi [#(i + 1). #h(0.45em)]
-  #if s.cls != "" [#text(style: "italic", fill: muted)[(#s.cls)]#h(0.4em)]
-  #if s.trans.len() > 0 [#text(weight: "bold")[#s.trans.join("; ")]]
+  #if multi [#text(weight: "bold", fill: navy)[#(i + 1).]#h(0.45em)]
+  #if s.cls != "" [#text(style: "italic", fill: muted, size: 0.86em)[(#s.cls)]#h(0.4em)]
+  #if s.trans.len() > 0 [#text(weight: "bold", fill: ink)[#s.trans.join("; ")]]
   #if s.def != "" [
-    #if s.trans.len() > 0 [#h(0.4em):#h(0.4em)]
-    #s.def
+    #if s.trans.len() > 0 [#h(0.35em)#text(fill: muted)[:]#h(0.35em)] #text(fill: muted, size: 0.93em)[#s.def]
   ]
 ]
 
 #let entry(e) = block(above: 0.85em, below: 0.85em, breakable: true)[
   #set par(justify: false, hanging-indent: 1.2em, leading: 0.62em, spacing: 0.62em)
-  #text(size: 1.06em, weight: "bold")[#e.lemma]
-  #if e.ipa.len() > 0 [#h(0.4em)#text(style: "italic", fill: muted)[#e.ipa.map(i => "/" + i + "/").join(" ")]]
-  #if e.type != "" [#h(0.4em)#text(style: "italic", fill: muted)[(#e.type)]]
-  #if e.usage.len() > 0 [#h(0.4em)#text(style: "italic", fill: muted)[(#e.usage.join(", "))]]
-  #if e.variants.len() > 0 [#h(0.4em)#text(fill: muted)[var.: #e.variants.join(", ")]]
+  #text(size: 1.1em, weight: "bold", fill: navy)[#e.lemma]
+  #if e.ipa.len() > 0 [#h(0.4em)#text(size: 0.86em, style: "italic", fill: muted)[#e.ipa.map(i => "/" + i + "/").join(" ")]]
+  #if e.type != "" [#h(0.4em)#text(size: 0.86em, style: "italic", fill: muted)[(#e.type)]]
+  #if e.usage.len() > 0 [#h(0.4em)#text(size: 0.86em, style: "italic", fill: muted)[(#e.usage.join(", "))]]
+  #if e.variants.len() > 0 [#h(0.4em)#text(size: 0.86em, fill: muted)[var.: #e.variants.join(", ")]]
   #linebreak()
   #for (i, s) in e.senses.enumerate() [#sense-line(i, e.senses.len() > 1, s)]
   #for ex in e.examples [
