@@ -25,6 +25,15 @@ latest release dataset [sambasku/database](https://github.com/sambasku/database)
   kelas kata, padanan Indonesia, definisi, contoh kalimat (jika ada)
 - Kata published tanpa makna terbit (16 dari 2735 di v8) tidak ikut dimuat
 
+## Kredit & lisensi
+
+- Halaman kontributor: nama diambil dari API publik produksi
+  `api.sambasku.com/api/v1/users/contributors` saat build (kalau gagal, PDF tetap
+  jadi tanpa daftar nama)
+- Data kamus dilisensikan CC BY-SA 4.0 (repo `sambasku/database`);
+  PDF = karya turunan, berbagi lisensi yang sama
+- Logo: `assets/logo.png`
+
 ## Build lokal
 
 ```bash

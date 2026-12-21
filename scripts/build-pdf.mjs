@@ -19,7 +19,27 @@ const dbPath = path.resolve(opt("db", path.join(root, "dataset", "database.sqlit
 const manifestPath = path.resolve(opt("manifest", path.join(root, "dataset", "manifest.json")));
 const outDir = path.resolve(opt("out", path.join(root, "out")));
 const typstBin = opt("typst", process.env.TYPST_BIN || "typst");
+const contributorsBase = opt("contributors", process.env.KAMUS_CONTRIBUTORS_API || "");
 
+// Daftar kontributor dari API publik produksi (nama tampilan saja, tanpa data akun lain).
+async function fetchContributors(base) {
+  const names = [];
+  let cursor = "";
+  for (let page = 0; page < 20; page++) {
+    const url = `${base}?limit=100${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`;
+    const res = await fetch(url, {
+      headers: { "user-agent": "kamus-sambas-pdf (+https://github.com/sambasku/kamus-sambas-pdf)" },
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const d = (await res.json()).data;
+    for (const it of d.items) names.push((it.display_name || it.username || "").trim());
+    if (!d.has_more || !d.next_cursor) return names;
+    cursor = d.next_cursor;
+  }
+  throw new Error("halaman kontributor lebih dari 20");
+}
+
+async function main() {
 const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
 const db = new DatabaseSync(dbPath, { readOnly: true });
 const all = (sql, ...params) => db.prepare(sql).all(...params);
@@ -136,12 +156,33 @@ for (const e of list) {
 const groups = [...groupsMap].map(([letter, es]) => ({ letter, entries: es }));
 
 mkdirSync(outDir, { recursive: true });
+
+let contributors = [];
+if (contributorsBase) {
+  try {
+    const raw = (await fetchContributors(contributorsBase)).filter(Boolean);
+    const seen = new Set();
+    contributors = raw.filter((n) => {
+      const k = n.toLowerCase();
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+    // API sudah urut abjad; jaga-jaga kalau tidak
+    contributors.sort((a, b) => a.localeCompare(b, "id"));
+  } catch (err) {
+    console.warn(`kontributor gagal diambil (${err.message}), PDF tanpa daftar nama`);
+  }
+}
+
 const payload = {
   title: "Kamus Bahasa Sambas",
   version: manifest.release_version,
   released: (manifest.released_at || "").slice(0, 10),
   built: new Date().toISOString().slice(0, 10),
   entryCount: list.length,
+  contributorCount: contributors.length,
+  contributors,
   groups,
 };
 writeFileSync(path.join(outDir, "data.json"), JSON.stringify(payload, null, 1));
@@ -160,3 +201,9 @@ if (run.error || run.status !== 0) {
   process.exit(1);
 }
 console.log(pdfPath);
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

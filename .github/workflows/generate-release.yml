@@ -46,7 +46,12 @@ jobs:
           gunzip -f dataset/database.sqlite.gz
 
       - name: Build PDF
-        run: node scripts/build-pdf.mjs --db dataset/database.sqlite --manifest dataset/manifest.json --out out
+        run: |
+          node scripts/build-pdf.mjs \
+            --db dataset/database.sqlite \
+            --manifest dataset/manifest.json \
+            --out out \
+            --contributors https://api.sambasku.com/api/v1/users/contributors
 
       - name: Publish GitHub release
         env:

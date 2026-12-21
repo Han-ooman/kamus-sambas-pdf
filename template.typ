@@ -18,6 +18,8 @@
 // ---------- Sampul ----------
 #page(margin: (x: 2.2cm, y: 2.5cm), fill: navy, numbering: none)[
   #v(5fr)
+  #align(center)[#image("assets/logo.png", width: 3.6cm)]
+  #v(1em)
   #text(size: 11pt, fill: rgb("#b9d2f2"), tracking: 0.18em)[KAMUS DWIBAHASA]
   #v(0.4em)
   #text(size: 44pt, weight: "bold", fill: white)[Kamus#linebreak()Bahasa Sambas]
@@ -93,6 +95,34 @@
   #for e in g.entries [#entry(e)]
 ]
 
+// ---------- Halaman kontributor ----------
+#pagebreak()
+#if data.contributorCount > 0 [
+  #columns(1)[
+    #v(2.5fr)
+    #align(center)[
+      #image("assets/logo.png", width: 2.2cm)
+      #v(0.8em)
+      #text(size: 16pt, weight: "bold", fill: navy)[Kontributor]
+      #v(0.5em)
+      #text(size: 9.5pt, fill: muted)[
+        Kamus ini disusun bersama #data.contributorCount kontributor komunitas SambasKu
+      ]
+    ]
+    #v(1.2em)
+    #block(width: 100%, breakable: true)[
+      #set text(size: 8pt)
+      #set par(justify: false)
+      #columns(4)[
+        #for n in data.contributors [
+          #block(above: 0.3em, below: 0.3em)[#n]
+        ]
+      ]
+    ]
+    #v(2fr)
+  ]
+]
+
 // ---------- Kolofon ----------
 #state-letter.update("")
 #pagebreak()
@@ -104,8 +134,14 @@
     #text(size: 9pt, fill: muted)[
       Dataset v#data.version, data dirilis #data.released, PDF dibuat #data.built. #linebreak()
       #data.entryCount entri: kata, peribahasa, ungkapan, dan idiom Bahasa Sambas dengan padanan Indonesia. #linebreak()
+      #linebreak()
+      Data kamus (c) SambasKu, dilisensikan CC BY-SA 4.0. #linebreak()
+      creativecommons.org/licenses/by-sa/4.0 #linebreak()
+      PDF ini karya turunan dan berbagi lisensi yang sama dengan datanya. #linebreak()
+      #linebreak()
       Sumber data: github.com/sambasku/database #linebreak()
-      PDF: github.com/sambasku/kamus-sambas-pdf
+      Generator PDF: github.com/sambasku/kamus-sambas-pdf #linebreak()
+      sambasku.com
     ]
   ]
   #v(2fr)
