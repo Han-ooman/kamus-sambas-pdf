@@ -19,79 +19,17 @@ const dbPath = path.resolve(opt("db", path.join(root, "dataset", "database.sqlit
 const manifestPath = path.resolve(opt("manifest", path.join(root, "dataset", "manifest.json")));
 const outDir = path.resolve(opt("out", path.join(root, "out")));
 const typstBin = opt("typst", process.env.TYPST_BIN || "typst");
-const apiBase =
-  opt("api", process.env.KAMUS_API_BASE || "") ||
-  // back-compat: flag lama --contributors memakai URL endpoint lengkap
-  opt("contributors", process.env.KAMUS_CONTRIBUTORS_API || "").replace(
-    /\/users\/contributors\/?$/,
-    "",
-  );
 
 // Huruf matematika unicode (mis. "𝘣𝘢𝘵𝘶") tidak punya glyph di font PDF -> NFKC
 // jadi huruf biasa; en dash disamakan jadi hyphen ASCII.
 const cleanText = (s) => (s || "").normalize("NFKC").replace(/\u2013/g, "-").trim();
 
-// Nama kontributor dibersihkan: buang emoji (font PDF tidak punya glyph emoji)
-// + variation selector/zero-width joiner, rapikan spasi.
-const cleanName = (s) =>
-  (s || "")
-    .replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, "")
-    .replace(/\s+/g, " ")
-    .trim();
-
-// Ambil daftar nama dari API publik produksi (nama tampilan saja, tanpa data
-// akun lain). Endpoint: /about/team, /users/verifiers, /users/contributors.
-async function fetchItems(base, path) {
-  const items = [];
-  let cursor = "";
-  for (let page = 0; page < 20; page++) {
-    const url = `${base}${path}?limit=100${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`;
-    const res = await fetch(url, {
-      headers: { "user-agent": "kamus-sambas-pdf (+https://github.com/sambasku/kamus-sambas-pdf)" },
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const d = (await res.json()).data;
-    items.push(...d.items);
-    if (!d.has_more || !d.next_cursor) return items;
-    cursor = d.next_cursor;
-  }
-  throw new Error(`halaman ${path} lebih dari 20`);
-}
-
-const cleanUnique = (names) => {
-  const seen = new Set();
-  const out = names.filter((n) => {
-    const k = n.toLowerCase();
-    if (seen.has(k)) return false;
-    seen.add(k);
-    return true;
-  });
-  out.sort((a, b) => a.localeCompare(b, "id"));
-  return out;
-};
-
-// Daftar kontributor per user sengaja dikosongkan dulu (keputusan Tuan):
-// endpoint /users/contributors cuma role-based (semua user ber-role
-// kontributor di platform), bukan atribusi penyusun kamus ini, dan masih
-// berisi akun sistem/test. Sampai atribusi per-entri tersedia di dataset,
-// seksi Kontributor diisi satu baris kolektif. Aktifkan lagi dengan
-// mengembalikan fetch /users/contributors di bawah.
-const CONTRIBUTOR_PLACEHOLDER = ["Warga Sambas"];
-
-async function fetchCreditSections(base) {
-  const grab = async (path, pick) => {
-    const raw = await fetchItems(base, path);
-    return raw.map(pick).filter(Boolean);
-  };
-  const [team, verifiers] = await Promise.all([
-    grab("/about/team", (it) => ({
-      name: cleanName(it.display_name) || cleanName(it.username),
-      role: cleanText(it.team_as || ""),
-    })).then((rows) => rows.filter((r) => r.name)),
-    grab("/users/verifiers", (it) => cleanName(it.display_name) || cleanName(it.username)),
-  ]);
-  return { team, verifiers: cleanUnique(verifiers), contributors: CONTRIBUTOR_PLACEHOLDER };
-}
+// Halaman kredit sengaja dikosongkan dari daftar per nama (keputusan Tuan):
+// daftar role-based dari API publik (/users/contributors, /users/verifiers,
+// /about/team) bukan atribusi penyusun kamus ini dan masih berisi akun
+// sistem/test. Sekarang cuma satu baris kolektif. Ganti dengan sumber nyata
+// saat sqlite dataset sudah ekspor atribusi per-entri (created_by).
+const credits = { contributors: ["Warga Sambas"] };
 
 async function main() {
 const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
@@ -212,26 +150,13 @@ const groups = [...groupsMap].map(([letter, es]) => ({ letter, entries: es }));
 
 mkdirSync(outDir, { recursive: true });
 
-let credits = { team: [], verifiers: [], contributors: [] };
-if (apiBase) {
-  try {
-    credits = await fetchCreditSections(apiBase);
-  } catch (err) {
-    console.warn(`daftar kredit gagal diambil (${err.message}), PDF tanpa daftar nama`);
-  }
-}
-
 const payload = {
   title: "Kamus Bahasa Sambas",
   version: manifest.release_version,
   released: (manifest.released_at || "").slice(0, 10),
   built: new Date().toISOString().slice(0, 10),
   entryCount: list.length,
-  teamCount: credits.team.length,
-  verifierCount: credits.verifiers.length,
   contributorCount: credits.contributors.length,
-  team: credits.team,
-  verifiers: credits.verifiers,
   contributors: credits.contributors,
   groups,
 };

@@ -117,11 +117,10 @@
   #for e in g.entries [#entry(e)]
 ]
 
-// ---------- Halaman kredit & kontributor ----------
+// ---------- Halaman kredit ----------
 // Pakai #page(columns: 1): #columns(1) tidak mengembalikan lebar penuh di
-// halaman 2 kolom (konten tetap terkurung satu kolom halaman, kolom seksi
-// jadi sempit dan nama wrap).
-#if data.contributorCount + data.verifierCount + data.teamCount > 0 [
+// halaman 2 kolom (konten tetap terkurung satu kolom halaman).
+#if data.contributorCount > 0 [
   #page(columns: 1)[
     #v(2.2cm)
     #align(center)[
@@ -130,54 +129,33 @@
       #text(size: 16pt, weight: "bold", fill: navy)[Kontributor]
       #v(0.5em)
       #text(size: 9.5pt, fill: muted)[
-        Disusun bersama warga Sambas, #data.verifierCount verifikator, dan #data.teamCount tim inti komunitas SambasKu
+        Disusun bersama warga Sambas
       ]
     ]
     #v(1.2em)
 
-    #let section-title(t) = block(above: 0.9em, below: 0.35em)[
-      #text(size: 10.5pt, weight: "bold", fill: navy)[#t]
-    ]
-    // columns() itu flow, bukan balance: list pendek (tim, verifikator) numpuk
-    // di kolom 1. Untuk itu pakai grid row-major. columns() dipakai kontributor
-    // karena daftarnya bisa ratusan nama (isi per kolom, turun lalu ke kanan).
-    #let grid-rows(rows, ncols, fmt) = block(width: 100%, breakable: true)[
-      #set text(size: 8pt)
-      #set par(justify: false)
-      #grid(
-        columns: (1fr,) * ncols,
-        column-gutter: 1em,
-        row-gutter: 0.5em,
-        ..rows.enumerate().map(((i, n)) => [
-          #text(fill: muted)[#(i + 1).]#h(0.35em)#fmt(n)
-        ])
-      )
-    ]
-    #let num-rows(rows, ncols, fmt) = block(width: 100%, breakable: true)[
-      #set text(size: 8pt)
-      #set par(justify: false)
-      #columns(ncols)[
-        #for (i, n) in rows.enumerate() [
-          #block(above: 0.28em, below: 0.28em)[
-            #text(fill: muted)[#(i + 1).]#h(0.35em)#fmt(n)
+    // Satu nama (baris kolektif) -> tampil centered; banyak nama -> kolom flow.
+    #let num-rows(rows, ncols, fmt) = if rows.len() == 1 [
+      #align(center)[
+        #set text(size: 9.5pt)
+        #text(fill: muted)[1.]#h(0.35em)#fmt(rows.at(0))
+      ]
+    ] else [
+      #block(width: 100%, breakable: true)[
+        #set text(size: 8pt)
+        #set par(justify: false)
+        #columns(ncols)[
+          #for (i, n) in rows.enumerate() [
+            #block(above: 0.28em, below: 0.28em)[
+              #text(fill: muted)[#(i + 1).]#h(0.35em)#fmt(n)
+            ]
           ]
         ]
       ]
     ]
 
-    #if data.teamCount > 0 [
-      #section-title[Tim SambasKu]
-      #grid-rows(data.team, 2, (n) => [#n.name#h(0.5em)#text(size: 0.88em, fill: muted)[#n.role]])
-    ]
-    #if data.verifierCount > 0 [
-      #section-title[Verifikator]
-      #grid-rows(data.verifiers, 3, (n) => [#n])
-    ]
-    #if data.contributorCount > 0 [
-      #section-title[Kontributor]
-      #num-rows(data.contributors, 4, (n) => [#n])
-    ]
-    #v(1.5fr)
+    #num-rows(data.contributors, 4, (n) => [#n])
+    #v(1fr)
   ]
 ]
 

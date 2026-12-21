@@ -16,13 +16,11 @@ dataset terbuka [sambasku/database](https://github.com/sambasku/database).
 - Per entri: lemma, ucap baca IPA (jika ada), varian kata, label pemakaian
   (kasar, informal, halus, dll), kelas kata, padanan Indonesia, definisi,
   dan contoh kalimat (jika ada)
-- Halaman kredit: tiga seksi bernomor - tim inti (API `/about/team`, dengan
-  peran), verifikator (`/users/verifiers`), dan satu baris kolektif
-  "Warga Sambas" di seksi Kontributor. Daftar user per nama sengaja
-  dikosongkan dulu: endpoint `/users/contributors` role-based (bukan atribusi
-  penyusun kamus) dan masih berisi akun sistem/test; menunggu atribusi
-  per-entri tersedia di dataset. Kalau fetch API gagal, PDF tetap jadi
-  (seksi kosong dilewati)
+- Halaman kredit: satu baris kolektif "Warga Sambas" saja. Daftar nama per
+  user (API `/users/contributors`, `/users/verifiers`, `/about/team`)
+  sengaja tidak dipakai: semuanya role-based, bukan atribusi penyusun kamus,
+  dan masih berisi akun sistem/test. Diganti sumber nyata saat sqlite dataset
+  sudah ekspor atribusi per-entri (`created_by`)
 
 ## Cara kerja
 

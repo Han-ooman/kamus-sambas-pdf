@@ -52,8 +52,7 @@ jobs:
           node scripts/build-pdf.mjs \
             --db dataset/database.sqlite \
             --manifest dataset/manifest.json \
-            --out out \
-            --api https://api.sambasku.com/api/v1
+            --out out
 
       - name: Publish GitHub release
         id: release
