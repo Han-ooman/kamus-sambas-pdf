@@ -4,7 +4,7 @@
 // Output: out/data.json + out/Kamus-Bahasa-Sambas-v{N}.pdf (dikompilasi Typst)
 
 import { DatabaseSync } from "node:sqlite";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -32,6 +32,14 @@ const cleanText = (s) => (s || "").normalize("NFKC").replace(/\u2013/g, "-").tri
 const credits = { contributors: ["Warga Sambas"] };
 
 async function main() {
+  // Cloudflare Pages (Git integration) menjalankan `npm run build` via
+  // auto-detect, tanpa dataset. Situs di sana statis (output dir site/),
+  // jadi build = no-op sukses, bukan error. CI GitHub tidak kena guard ini
+  // karena dataset selalu diunduh sebelum build.
+  if (process.env.CF_PAGES && !existsSync(manifestPath)) {
+    console.log("CF Pages: dataset tidak ada - skip build, layani site/ apa adanya.");
+    return;
+  }
 const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
 const db = new DatabaseSync(dbPath, { readOnly: true });
 const all = (sql, ...params) => db.prepare(sql).all(...params);
