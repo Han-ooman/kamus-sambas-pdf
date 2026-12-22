@@ -5,6 +5,8 @@ name: Generate & Release Kamus PDF
 # - Ambil latest release repo sambasku/database (channel production)
 # - Build PDF via Typst, rilis di repo ini dengan tag = versi dataset (v8, v9, ...)
 # - Dataset belum berubah (tag sudah ada) = skip, tidak buat rilis duplikat
+# - Situs (landing + PDF) disajikan Cloudflare Pages Git integration:
+#   CF auto-pull repo saat push; workflow commit PDF baru ke site/
 
 on:
   schedule:
@@ -72,53 +74,26 @@ jobs:
             --notes "Edisi dataset ${TAG} (rilis data ${RELEASED}). ${ENTRIES} entri kata, peribahasa, dan idiom Bahasa Sambas dengan padanan Indonesia. Sumber data: https://github.com/sambasku/database/releases/tag/${TAG}"
           echo "released=yes" >> "$GITHUB_OUTPUT"
 
-      # URL stabil buat search engine: PDF terbaru + landing page di Cloudflare Pages
-      # (URL asset rilis berubah tiap upload, tidak bagus buat index mesin pencari)
-      # Selalu deploy tiap run (tanpa gate released) supaya landing page
-      # tetap hidup walau dataset belum berubah (tag sudah ada, rilis di-skip).
-      - name: Siapkan situs
+      # Situs = Cloudflare Pages Git integration (auto-pull repo, TANPA build,
+      # TANPA secrets CF). Setup sekali di dashboard CF:
+      #   Workers & Pages -> Create -> Pages -> Connect to Git ->
+      #   repo sambasku/kamus-sambas-pdf, branch main, framework None,
+      #   build command kosong, output directory `site`.
+      #   Lalu Custom domains -> add `kamus.sambasku.com` (zone sambasku.com
+      #   satu akun -> CNAME + sertifikat otomatis).
+      #
+      # CF cuma file server statis, jadi PDF terbaru harus ada di repo:
+      # commit ke site/ -> push memicu rebuild otomatis. Commit hanya saat
+      # dataset berubah (gate released), biar history tidak bengkak tiap
+      # minggu (~1.2 MB per versi dataset).
+      - name: Commit PDF terbaru ke repo (trigger rebuild CF Pages)
+        if: steps.release.outputs.released == 'yes'
         run: |
           VERSION=$(jq -r .release_version dataset/manifest.json)
-          mkdir -p public
-          cp site/index.html public/
-          cp "out/Kamus-Bahasa-Sambas-v${VERSION}.pdf" public/Kamus-Bahasa-Sambas.pdf
-
-      # Deploy murni lewat CI/CD (GitHub Actions → wrangler pages deploy), BUKAN
-      # Git integration bawaan Cloudflare Pages. Landing + PDF statis, tanpa build.
-      #
-      # Setup sekali di Cloudflare (manual):
-      #   1. Pastikan zone sambasku.com ada di akun Cloudflare yang sama.
-      #   2. Project Pages `sambasku-kamus` dibuat otomatis oleh job ini.
-      #   3. Attach custom domain: Workers & Pages → sambasku-kamus →
-      #      Custom domains → add `kamus.sambasku.com`.
-      #
-      # Secrets repo (Settings → Secrets and variables → Actions):
-      #   CLOUDFLARE_API_TOKEN   - izin "Cloudflare Pages: Edit"
-      #   CLOUDFLARE_ACCOUNT_ID  - Account ID Cloudflare
-      - name: Pastikan project Cloudflare Pages ada
-        run: >
-          npx --yes wrangler pages project create sambasku-kamus
-          --production-branch=main
-          || echo "Project sudah ada - lanjut deploy."
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-
-      - name: Deploy ke Cloudflare Pages
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy public --project-name=sambasku-kamus --branch=main
-
-      # Custom domain belum pasti ter-attach saat run pertama - verifikasi ke
-      # URL default project. kamus.sambasku.com dicek setelah Tuan attach.
-      - name: Verifikasi situs live
-        run: |
-          headers=$(curl -sI --retry 5 --retry-all-errors --retry-delay 3 https://sambasku-kamus.pages.dev/)
-          echo "$headers"
-          echo "$headers" | grep -qi '^HTTP/. 200' || { echo 'Landing page tidak 200'; exit 1; }
-          pdf=$(curl -sI --retry 5 --retry-all-errors --retry-delay 3 https://sambasku-kamus.pages.dev/Kamus-Bahasa-Sambas.pdf)
-          echo "$pdf"
-          echo "$pdf" | grep -qi '^HTTP/. 200' || { echo 'PDF tidak 200'; exit 1; }
-          echo "$pdf" | grep -qi '^content-type: application/pdf' || { echo 'Content-Type PDF salah'; exit 1; }
+          cp "out/Kamus-Bahasa-Sambas-v${VERSION}.pdf" site/Kamus-Bahasa-Sambas.pdf
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/Kamus-Bahasa-Sambas.pdf
+          git diff --cached --quiet && exit 0
+          git commit -m "chore: PDF kamus v${VERSION}"
+          git push origin HEAD:main
