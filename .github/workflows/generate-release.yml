@@ -83,15 +83,42 @@ jobs:
           cp site/index.html public/
           cp "out/Kamus-Bahasa-Sambas-v${VERSION}.pdf" public/Kamus-Bahasa-Sambas.pdf
 
-      # Prasyarat sekali (Tuan): repo secrets CLOUDFLARE_API_TOKEN (template
-      # "Cloudflare Pages - Edit") + CLOUDFLARE_ACCOUNT_ID. Custom domain
-      # kamus.sambasku.com di-set di dashboard CF setelah deploy pertama.
-      - name: Deploy Cloudflare Pages
+      # Deploy murni lewat CI/CD (GitHub Actions → wrangler pages deploy), BUKAN
+      # Git integration bawaan Cloudflare Pages. Landing + PDF statis, tanpa build.
+      #
+      # Setup sekali di Cloudflare (manual):
+      #   1. Pastikan zone sambasku.com ada di akun Cloudflare yang sama.
+      #   2. Project Pages `sambasku-kamus` dibuat otomatis oleh job ini.
+      #   3. Attach custom domain: Workers & Pages → sambasku-kamus →
+      #      Custom domains → add `kamus.sambasku.com`.
+      #
+      # Secrets repo (Settings → Secrets and variables → Actions):
+      #   CLOUDFLARE_API_TOKEN   - izin "Cloudflare Pages: Edit"
+      #   CLOUDFLARE_ACCOUNT_ID  - Account ID Cloudflare
+      - name: Pastikan project Cloudflare Pages ada
+        run: >
+          npx --yes wrangler pages project create sambasku-kamus
+          --production-branch=main
+          || echo "Project sudah ada - lanjut deploy."
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Deploy ke Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy public --project-name=sambasku-kamus --branch=main
+
+      # Custom domain belum pasti ter-attach saat run pertama - verifikasi ke
+      # URL default project. kamus.sambasku.com dicek setelah Tuan attach.
+      - name: Verifikasi situs live
         run: |
-          npx --yes wrangler@4 pages project create kamus-sambas --production-branch main \
-            || echo "project sudah ada, lanjut deploy"
-          npx --yes wrangler@4 pages deploy public --project-name kamus-sambas \
-            --branch main --commit-dirty=true
+          headers=$(curl -sI --retry 5 --retry-all-errors --retry-delay 3 https://sambasku-kamus.pages.dev/)
+          echo "$headers"
+          echo "$headers" | grep -qi '^HTTP/. 200' || { echo 'Landing page tidak 200'; exit 1; }
+          pdf=$(curl -sI --retry 5 --retry-all-errors --retry-delay 3 https://sambasku-kamus.pages.dev/Kamus-Bahasa-Sambas.pdf)
+          echo "$pdf"
+          echo "$pdf" | grep -qi '^HTTP/. 200' || { echo 'PDF tidak 200'; exit 1; }
+          echo "$pdf" | grep -qi '^content-type: application/pdf' || { echo 'Content-Type PDF salah'; exit 1; }
