@@ -33,14 +33,16 @@ const credits = { contributors: ["Warga Sambas"] };
 
 async function main() {
   // Cloudflare Pages (Git integration) menjalankan `npm run build` via
-  // auto-detect, tanpa dataset. Situs di sana statis (output dir site/),
-  // jadi build = no-op sukses, bukan error. CI GitHub tidak kena guard ini
-  // karena dataset selalu diunduh sebelum build.
-  if (process.env.CF_PAGES && !existsSync(manifestPath)) {
-    console.log("CF Pages: dataset tidak ada - skip build, layani site/ apa adanya.");
+  // auto-detect, tanpa dataset (dataset hanya diunduh di CI GitHub). Situs
+  // di CF statis (output dir site/), jadi build tanpa dataset = no-op sukses,
+  // bukan error. Tidak pakai env CF_PAGES/CI - build system CF baru tidak
+  // men-setnya. CI GitHub tidak kena guard: dataset selalu diunduh duluan,
+  // dan kalau download gagal job berhenti sebelum sampai sini.
+  if (!existsSync(manifestPath) && existsSync(path.join(root, "site", "index.html"))) {
+    console.log("Build: dataset tidak ada - skip (di CF Pages memang tidak ada; lokal: unduh dataset dulu, lihat README).");
     return;
   }
-const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+  const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
 const db = new DatabaseSync(dbPath, { readOnly: true });
 const all = (sql, ...params) => db.prepare(sql).all(...params);
 
