@@ -76,8 +76,9 @@ jobs:
 
       # URL stabil buat search engine: PDF terbaru + landing page di GitHub Pages
       # (URL asset rilis berubah tiap upload, tidak bagus buat index mesin pencari)
+      # Selalu deploy tiap run (tanpa gate released) supaya landing page + CNAME
+      # tetap hidup walau dataset belum berubah (tag sudah ada, rilis di-skip).
       - name: Siapkan situs Pages
-        if: steps.release.outputs.released == 'yes'
         run: |
           VERSION=$(jq -r .release_version dataset/manifest.json)
           mkdir -p public
@@ -86,19 +87,16 @@ jobs:
           echo "kamus.sambasku.com" > public/CNAME
 
       - name: Setup Pages
-        if: steps.release.outputs.released == 'yes'
         continue-on-error: true
         uses: actions/configure-pages@v5
         with:
           enablement: true
 
       - name: Upload Pages artifact
-        if: steps.release.outputs.released == 'yes'
         uses: actions/upload-pages-artifact@v3
         with:
           path: public
 
       - name: Deploy Pages
-        if: steps.release.outputs.released == 'yes'
         continue-on-error: true
         uses: actions/deploy-pages@v4
