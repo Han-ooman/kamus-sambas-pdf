@@ -5,7 +5,10 @@
   "type": "module",
   "description": "Kamus Bahasa Sambas PDF, digenerate dari release dataset sambasku/database",
   "scripts": {
-    "build": "node scripts/build-pdf.mjs"
+    "build": "node scripts/build-pdf.mjs",
+    "generate": "node scripts/generate.mjs",
+    "verify": "node scripts/check-pdf.mjs",
+    "test": "node --test scripts/*.test.mjs"
   },
   "engines": {
     "node": ">=24"

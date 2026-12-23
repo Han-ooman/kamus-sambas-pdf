@@ -4,8 +4,8 @@
 // Output: out/data.json + out/Kamus-Bahasa-Sambas-v{N}.pdf (dikompilasi Typst)
 
 import { DatabaseSync } from "node:sqlite";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { render } from "./render.mjs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -38,7 +38,9 @@ async function main() {
   // bukan error. Tidak pakai env CF_PAGES/CI - build system CF baru tidak
   // men-setnya. CI GitHub tidak kena guard: dataset selalu diunduh duluan,
   // dan kalau download gagal job berhenti sebelum sampai sini.
-  if (!existsSync(manifestPath) && existsSync(path.join(root, "site", "index.html"))) {
+  const customInput = process.argv.includes("--db") || process.argv.includes("--manifest");
+  if (!customInput && !existsSync(manifestPath) && !existsSync(dbPath)
+      && existsSync(path.join(root, "site", "index.html"))) {
     console.log("Build: dataset tidak ada - skip (di CF Pages memang tidak ada; lokal: unduh dataset dulu, lihat README).");
     return;
   }
@@ -133,6 +135,7 @@ for (const r of senseRows) {
   for (const ex of examplesByMeaning.get(r.meaning_id) ?? []) e.examples.push(ex);
 }
 
+db.close();
 const list = [...entries.values()].filter((e) => e.senses.length > 0);
 
 // Urut abjad: lowercase, buang diakritik + apostrof (glottal stop Sambas)
@@ -170,22 +173,10 @@ const payload = {
   contributors: credits.contributors,
   groups,
 };
-writeFileSync(path.join(outDir, "data.json"), JSON.stringify(payload, null, 1));
 console.log(
   `entri: ${list.length} | huruf: ${groups.length} | dataset: v${manifest.release_version}`,
 );
-
-const pdfPath = path.join(outDir, `Kamus-Bahasa-Sambas-v${manifest.release_version}.pdf`);
-const run = spawnSync(
-  typstBin,
-  ["compile", "--root", root, path.join(root, "template.typ"), pdfPath],
-  { stdio: "inherit" },
-);
-if (run.error || run.status !== 0) {
-  console.error(`typst gagal: ${run.error ?? `exit ${run.status}`}`);
-  process.exit(1);
-}
-console.log(pdfPath);
+render(payload, outDir, typstBin);
 }
 
 main().catch((err) => {
